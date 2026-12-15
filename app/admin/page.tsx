@@ -20,6 +20,8 @@ export default function AdminPage() {
 
   const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'lunch' | 'beverage'>('lunch');
+  const [storeSearchKeyword, setStoreSearchKeyword] = useState('');
   
   // 新增店家相關
   const [newStoreName, setNewStoreName] = useState('');
@@ -269,6 +271,13 @@ export default function AdminPage() {
     reader.readAsBinaryString(file);
   };
 
+  const filteredStores = stores.filter(store => {
+    if (storeSearchKeyword.trim() !== '') {
+      return store.name.toLowerCase().includes(storeSearchKeyword.trim().toLowerCase());
+    }
+    return activeTab === 'beverage' ? store.category === 'beverage' : store.category !== 'beverage';
+  });
+
   if (authChecking) return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-400 font-bold">系統驗證中...</div>;
   if (!session) return <LoginPage />;
 
@@ -290,18 +299,77 @@ export default function AdminPage() {
           onSubmit={handleAddStore}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {stores.map(store => (
-            <StoreCard 
-              key={store.id}
-              name={store.name}
-              phone={store.phone}
-              imageUrl={store.image_url}
-              category={store.category} // ★ 新增這行把資料傳進去
-              onEdit={() => openEditModal(store)}
-              onDelete={() => handleDeleteStore(store.id, store.name, store.image_url)}
+        {/* 搜尋店家輸入框 */}
+        <div className="flex justify-center mb-6">
+          <div className="relative w-full max-w-md">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <span className="text-slate-400 text-lg">🔍</span>
+            </div>
+            <input
+              type="text"
+              placeholder="搜尋店家名稱..."
+              value={storeSearchKeyword}
+              onChange={(e) => setStoreSearchKeyword(e.target.value)}
+              className="w-full pl-12 pr-10 py-3 bg-white border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-slate-700 font-bold shadow-sm"
             />
-          ))}
+            {storeSearchKeyword && (
+              <button
+                onClick={() => setStoreSearchKeyword('')}
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition"
+                title="清除搜尋"
+              >
+                ✖
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 沒有搜尋文字時，顯示分類切換分頁 (Tabs) */}
+        {!storeSearchKeyword && (
+          <div className="flex justify-center mb-8">
+            <div className="bg-slate-200/80 p-1.5 rounded-2xl inline-flex shadow-inner">
+              <button
+                onClick={() => setActiveTab('lunch')}
+                className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all ${
+                  activeTab === 'lunch'
+                    ? 'bg-white text-indigo-600 shadow-md scale-105'
+                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-300/50'
+                }`}
+              >
+                <span className="text-xl">🍱</span> 午餐便當
+              </button>
+              <button
+                onClick={() => setActiveTab('beverage')}
+                className={`flex items-center gap-2 px-8 py-3 rounded-xl font-bold transition-all ${
+                  activeTab === 'beverage'
+                    ? 'bg-white text-indigo-600 shadow-md scale-105'
+                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-300/50'
+                }`}
+              >
+                <span className="text-xl">🥤</span> 飲料下午茶
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredStores.length > 0 ? (
+            filteredStores.map(store => (
+              <StoreCard 
+                key={store.id}
+                name={store.name}
+                phone={store.phone}
+                imageUrl={store.image_url}
+                category={store.category} // ★ 新增這行把資料傳進去
+                onEdit={() => openEditModal(store)}
+                onDelete={() => handleDeleteStore(store.id, store.name, store.image_url)}
+              />
+            ))
+          ) : (
+            <div className="col-span-full py-12 text-center text-slate-400 font-bold">
+              {storeSearchKeyword ? `找不到符合「${storeSearchKeyword}」的店家喔！` : '目前這個分類還沒有店家喔！'}
+            </div>
+          )}
         </div>
       </div>
 

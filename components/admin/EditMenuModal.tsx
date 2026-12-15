@@ -24,6 +24,7 @@ export function EditMenuModal({
   
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiPreviewItems, setAiPreviewItems] = useState<any[] | null>(null);
+  const [searchKeyword, setSearchKeyword] = useState('');
   
   const [isAiMode, setIsAiMode] = useState(false);
   const [aiImage, setAiImage] = useState<{ base64: string; type: string; url: string } | null>(null);
@@ -105,6 +106,11 @@ export function EditMenuModal({
       setIsAiLoading(false);
     }
   };
+
+  const filteredMenuItems = menuItems.filter(item =>
+    searchKeyword.trim() === '' ||
+    item.name.toLowerCase().includes(searchKeyword.trim().toLowerCase())
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -212,57 +218,105 @@ export function EditMenuModal({
             </div>
           ) : (
             
-            // ★ 一般編輯區塊：外層 overflow-x-auto
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm animate-fadeIn">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm">
-                    <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">品項名稱</th>
-                    <th className="p-4 font-bold whitespace-nowrap min-w-[120px]">價格</th>
-                    <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">備註</th>
-                    <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">口味選項</th>
-                    <th className="p-4 font-bold whitespace-nowrap min-w-[80px] text-center">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {menuItems.map(item => (
-                    <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50/50 group transition-colors">
-                      {/* ★ 在所有包含 Input 的 td 強制加上 min-w 鎖定尺寸 */}
-                      <td className="p-4 font-bold text-slate-700 min-w-[180px] whitespace-nowrap">{item.name}</td>
+            // ★ 一般編輯區塊：搜尋列 + 外層 overflow-x-auto
+            <div className="space-y-4 animate-fadeIn">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:max-w-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <span className="text-slate-400">🔍</span>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="搜尋品項名稱..."
+                    value={searchKeyword}
+                    onChange={(e) => setSearchKeyword(e.target.value)}
+                    className="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all shadow-sm"
+                  />
+                  {searchKeyword && (
+                    <button
+                      onClick={() => setSearchKeyword('')}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition"
+                      title="清除搜尋"
+                    >
+                      ✖
+                    </button>
+                  )}
+                </div>
+                <div className="text-xs font-bold text-slate-400">
+                  {searchKeyword.trim()
+                    ? `符合 ${filteredMenuItems.length} / 共 ${menuItems.length} 項`
+                    : `共 ${menuItems.length} 項品項`}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm">
+                      <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">品項名稱</th>
+                      <th className="p-4 font-bold whitespace-nowrap min-w-[120px]">價格</th>
+                      <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">備註</th>
+                      <th className="p-4 font-bold whitespace-nowrap min-w-[180px]">口味選項</th>
+                      <th className="p-4 font-bold whitespace-nowrap min-w-[80px] text-center">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredMenuItems.length > 0 ? (
+                      filteredMenuItems.map(item => (
+                        <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50/50 group transition-colors">
+                          {/* ★ 在所有包含 Input 的 td 強制加上 min-w 鎖定尺寸 */}
+                          <td className="p-4 font-bold text-slate-700 min-w-[180px] whitespace-nowrap">{item.name}</td>
+                          <td className="p-4 min-w-[120px]">
+                            <AdminInput icon="$" key={`price-${item.price}`} type="number" defaultValue={item.price} onBlur={(e) => onUpdateItem(item.id, 'price', parseFloat(e.target.value))} />
+                          </td>
+                          <td className="p-4 min-w-[180px]">
+                            <AdminInput key={`desc-${item.description}`} type="text" defaultValue={item.description || ''} placeholder="可留空" onBlur={(e) => onUpdateItem(item.id, 'description', e.target.value)} className="text-sm" />
+                          </td>
+                          <td className="p-4 min-w-[180px]">
+                            <AdminInput key={`opt-${item.options}`} type="text" defaultValue={item.options || ''} placeholder="例: 黑胡椒,蘑菇" onBlur={(e) => onUpdateItem(item.id, 'options', e.target.value)} className="text-sm" />
+                          </td>
+                          <td className="p-4 text-center min-w-[80px]">
+                            <AdminButton
+                              variant="icon-delete"
+                              onClick={() => {
+                                if (window.confirm(`確定要刪除品項「${item.name}」嗎？`)) {
+                                  onDeleteItem(item.id);
+                                }
+                              }}
+                            >
+                              🗑️
+                            </AdminButton>
+                          </td>
+                        </tr>
+                      ))
+                    ) : searchKeyword.trim() !== '' ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-slate-400 font-bold">
+                          找不到符合「{searchKeyword}」的品項喔！
+                        </td>
+                      </tr>
+                    ) : null}
+                    
+                    <tr className="bg-indigo-50/30">
+                      <td className="p-4 min-w-[180px]">
+                        <AdminInput type="text" value={newItemName} onChange={e => onNameChange(e.target.value)} className="bg-white border-indigo-200" placeholder="餐點名稱" />
+                      </td>
                       <td className="p-4 min-w-[120px]">
-                        <AdminInput icon="$" key={`price-${item.price}`} type="number" defaultValue={item.price} onBlur={(e) => onUpdateItem(item.id, 'price', parseFloat(e.target.value))} />
+                        <AdminInput icon="$" type="number" value={newItemPrice} onChange={e => onPriceChange(e.target.value)} className="bg-white border-indigo-200" placeholder="價格" />
                       </td>
                       <td className="p-4 min-w-[180px]">
-                        <AdminInput key={`desc-${item.description}`} type="text" defaultValue={item.description || ''} placeholder="可留空" onBlur={(e) => onUpdateItem(item.id, 'description', e.target.value)} className="text-sm" />
+                        <AdminInput type="text" value={newItemDescription} onChange={e => onDescriptionChange(e.target.value)} className="bg-white border-indigo-200 text-sm" placeholder="備註" />
                       </td>
                       <td className="p-4 min-w-[180px]">
-                        <AdminInput key={`opt-${item.options}`} type="text" defaultValue={item.options || ''} placeholder="例: 黑胡椒,蘑菇" onBlur={(e) => onUpdateItem(item.id, 'options', e.target.value)} className="text-sm" />
+                        <AdminInput type="text" value={newItemOptions} onChange={e => onOptionsChange(e.target.value)} className="bg-white border-indigo-200 text-sm" placeholder="例: 黑胡椒,蘑菇" />
                       </td>
-                      <td className="p-4 text-center min-w-[80px]">
-                        <AdminButton variant="icon-delete" onClick={() => onDeleteItem(item.id)}>🗑️</AdminButton>
+                      <td className="p-4 min-w-[80px]">
+                        <AdminButton variant="primary" onClick={onAddItem} className="w-full" disabled={!newItemName || !newItemPrice}>新增</AdminButton>
                       </td>
                     </tr>
-                  ))}
-                  
-                  <tr className="bg-indigo-50/30">
-                    <td className="p-4 min-w-[180px]">
-                      <AdminInput type="text" value={newItemName} onChange={e => onNameChange(e.target.value)} className="bg-white border-indigo-200" placeholder="餐點名稱" />
-                    </td>
-                    <td className="p-4 min-w-[120px]">
-                      <AdminInput icon="$" type="number" value={newItemPrice} onChange={e => onPriceChange(e.target.value)} className="bg-white border-indigo-200" placeholder="價格" />
-                    </td>
-                    <td className="p-4 min-w-[180px]">
-                      <AdminInput type="text" value={newItemDescription} onChange={e => onDescriptionChange(e.target.value)} className="bg-white border-indigo-200 text-sm" placeholder="備註" />
-                    </td>
-                    <td className="p-4 min-w-[180px]">
-                      <AdminInput type="text" value={newItemOptions} onChange={e => onOptionsChange(e.target.value)} className="bg-white border-indigo-200 text-sm" placeholder="例: 黑胡椒,蘑菇" />
-                    </td>
-                    <td className="p-4 min-w-[80px]">
-                      <AdminButton variant="primary" onClick={onAddItem} className="w-full" disabled={!newItemName || !newItemPrice}>新增</AdminButton>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
