@@ -13,7 +13,6 @@ export function useGroupOrders() {
   const [summary, setSummary] = useState<SummaryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [historyLogs, setHistoryLogs] = useState<any[]>([]);
-  const [timeLeft, setTimeLeft] = useState<string>('');
   const [isExpired, setIsExpired] = useState(false);
 
   // Ref 用來解決閉包舊值的問題
@@ -80,14 +79,15 @@ export function useGroupOrders() {
   const switchGroup = useCallback(async (groupId: number, storeId: number) => {
     setActiveGroupId(groupId);
     
-    const { data: menuData } = await supabase
-      .from('products')
-      .select('*')
-      .eq('store_id', storeId)
-      .order('price', { ascending: true });
+    const [{ data: menuData }] = await Promise.all([
+      supabase
+        .from('products')
+        .select('*')
+        .eq('store_id', storeId)
+        .order('price', { ascending: true }),
+      fetchOrders(groupId),
+    ]);
     if (menuData) setMenu(menuData);
-    
-    await fetchOrders(groupId);
   }, [fetchOrders]);
 
   // --- API 動作：抓取所有未關閉的開團 (不限日期，直到手動關閉) ---
@@ -153,17 +153,17 @@ export function useGroupOrders() {
 
   // --- API 動作：抓取店家列表 ---
   const fetchStores = useCallback(async () => {
-    // 1. 抓取所有店家
-    const { data: storesData } = await supabase.from('stores').select('*').order('id');
-    
-    // 2. ★ 修改：改去全新的快照表 (group_history_logs) 抓取近 21 天的紀錄
     const twentyOneDaysAgo = new Date();
     twentyOneDaysAgo.setDate(twentyOneDaysAgo.getDate() - 21);
 
-    const { data: recentHistory } = await supabase
-      .from('group_history_logs') // ★ 這裡改了
-      .select('store_id')
-      .gte('created_at', twentyOneDaysAgo.toISOString());
+    // 1 & 2. 並行抓取所有店家與近 21 天的開團快照紀錄
+    const [{ data: storesData }, { data: recentHistory }] = await Promise.all([
+      supabase.from('stores').select('*').order('id'),
+      supabase
+        .from('group_history_logs')
+        .select('store_id')
+        .gte('created_at', twentyOneDaysAgo.toISOString()),
+    ]);
 
     // 3. 計算各店家開團次數
     const counts: Record<number, number> = {};
@@ -189,38 +189,19 @@ export function useGroupOrders() {
     }
   }, []);
 
-  // --- 倒數計時邏輯 ---
+  // --- 結單狀態檢查邏輯（僅在狀態實際改變時觸發 re-render） ---
   useEffect(() => {
-    const updateCountdown = () => {
+    const checkExpired = () => {
       if (!activeGroupId || todayGroups.length === 0) return;
       const currentGroup = todayGroups.find(g => g.id === activeGroupId);
       if (!currentGroup?.end_time) return;
 
-      const now = new Date().getTime();
-      const end = new Date(currentGroup.end_time).getTime();
-      const diff = end - now;
-
-      if (diff <= 0) { 
-        setIsExpired(true); 
-        setTimeLeft('🔴 已結單'); 
-      } else {
-        setIsExpired(false);
-        // ★ 修正：加入天數計算，解決跨日倒數隱藏天數的 Bug
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((diff % (1000 * 60)) / 1000);
-        
-        // 判斷如果有跨天，就加上天數的顯示
-        if (days > 0) {
-          setTimeLeft(`⏳ 倒數：${days}天 ${hours}時 ${mins}分 ${secs}秒`);
-        } else {
-          setTimeLeft(`⏳ 倒數：${hours}時 ${mins}分 ${secs}秒`);
-        }
-      }
+      const expired = new Date(currentGroup.end_time).getTime() <= Date.now();
+      setIsExpired(prev => (prev === expired ? prev : expired));
     };
 
-    const timer = setInterval(updateCountdown, 1000);
+    checkExpired();
+    const timer = setInterval(checkExpired, 1000);
     return () => clearInterval(timer);
   }, [activeGroupId, todayGroups]);
 
@@ -431,7 +412,6 @@ export function useGroupOrders() {
     orders,
     summary,
     loading,
-    timeLeft,
     isExpired,
     switchGroup,
     createOrder,

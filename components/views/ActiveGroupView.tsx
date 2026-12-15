@@ -11,7 +11,6 @@ type Props = {
   activeGroup: Group;
   menu: Product[];
   summary: SummaryItem[];
-  timeLeft: string;
   isExpired: boolean;
   
   onSwitchGroup: (groupId: number, storeId: number) => void;
@@ -24,7 +23,7 @@ type Props = {
 };
 
 export function ActiveGroupView({
-  todayGroups, activeGroupId, activeGroup, menu, summary, timeLeft, isExpired,
+  todayGroups, activeGroupId, activeGroup, menu, summary, isExpired,
   onSwitchGroup, onOpenStoreSelector, onOrder, onDeleteOrder, onCloseGroup, onScrollTop, onCloseGroupEarly
 }: Props) {
   const summaryRef = useRef<HTMLDivElement>(null); // ★ 新增：用來鎖定統計區的 Ref
@@ -159,7 +158,6 @@ export function ActiveGroupView({
         name={activeGroup.store.name} 
         imageUrl={activeGroup.store.image_url} 
         phone={activeGroup.store.phone} 
-        timeLeft={timeLeft} 
         endTime={activeGroup.end_time} 
         isExpired={isExpired} 
         onShowLargeImage={() => setShowLargeImage(true)} 

@@ -1,14 +1,23 @@
 'use client';
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useGroupOrders } from '@/hooks/UseGroupOrders';
 
-// 引入我們剛剛拆分的 View 元件
+// 引入首屏必要 View 元件
 import { EmptyStateView } from '@/components/views/EmptyStateView';
-import { StoreSelectorOverlay } from '@/components/views/StoreSelectorOverlay';
 import { ActiveGroupView } from '@/components/views/ActiveGroupView';
-import { StartGroupModal } from '@/components/StartGroupModal';
 import MaintenanceView from '@/components/MaintenanceView';
-import { HistoryModal } from '@/components/HistoryModal'; // ★ 新增這行
+
+// 互動彈窗改用動態載入，縮減首頁初始 JS Bundle
+const StoreSelectorOverlay = dynamic(() =>
+  import('@/components/views/StoreSelectorOverlay').then(m => m.StoreSelectorOverlay)
+);
+const StartGroupModal = dynamic(() =>
+  import('@/components/StartGroupModal').then(m => m.StartGroupModal)
+);
+const HistoryModal = dynamic(() =>
+  import('@/components/HistoryModal').then(m => m.HistoryModal)
+);
 
 export default function Home() {
   const isDev = process.env.NODE_ENV === 'development';
@@ -21,7 +30,7 @@ export default function Home() {
   // 1. 取得所有資料與邏輯
   const {
     todayGroups, activeGroupId, activeGroup, storeList, menu, summary, 
-    loading, timeLeft, isExpired,
+    loading, isExpired,
     switchGroup, createOrder, deleteOrder, createGroup, closeGroup, closeGroupEarly,
     historyLogs, fetchHistoryByDate, markGroupAsPrinted // ★ 把這兩個加進來
   } = useGroupOrders();
@@ -177,7 +186,6 @@ export default function Home() {
             activeGroup={activeGroup}
             menu={menu}
             summary={summary}
-            timeLeft={timeLeft}
             isExpired={isExpired}
             onSwitchGroup={switchGroup}
             onOpenStoreSelector={() => {

@@ -1,17 +1,17 @@
 import React from 'react';
+import { CountdownTimer } from '@/components/CountdownTimer';
 
 type Props = {
   name: string;
   imageUrl: string | null;
   phone: string | null;
-  timeLeft: string;
   endTime: string | null;
   isExpired: boolean;
   onShowLargeImage: () => void;
   onCloseGroup: () => void; // ★ 1. 新增接收關閉此團的函數
 };
 
-export function StoreBanner({ name, imageUrl, phone, timeLeft, endTime, isExpired, onShowLargeImage, onCloseGroup }: Props) {
+export function StoreBanner({ name, imageUrl, phone, endTime, isExpired, onShowLargeImage, onCloseGroup }: Props) {
   return (
     <div 
       className="w-full h-48 bg-gray-800 relative overflow-hidden group print:hidden cursor-zoom-in"
@@ -37,10 +37,8 @@ export function StoreBanner({ name, imageUrl, phone, timeLeft, endTime, isExpire
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-white z-10">
         <h1 className="text-4xl font-bold drop-shadow-lg mb-2">{name}</h1>
         
-        {/* 倒數計時顯示：已移除 animate-pulse (不閃爍)，並稍微加大內距 */}
-        <div className={`px-6 py-2 rounded-full text-base font-bold shadow-lg backdrop-blur-md transition-colors ${isExpired ? 'bg-red-600/90' : 'bg-yellow-500/90 text-yellow-900'}`}>
-          {timeLeft || '計算中...'}
-        </div>
+        {/* 倒數計時顯示（獨立元件，避免每秒觸發全頁重繪） */}
+        <CountdownTimer endTime={endTime} isExpired={isExpired} />
         
         {/* 結單時間：字體放大 (text-base)，增加黑色背景襯托 */}
         {endTime && (

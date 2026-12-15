@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect } from 'react';
-import * as XLSX from 'xlsx';
 import { supabase } from '@/lib/supabase';
 
 // 引入 UI 元件
@@ -241,6 +240,7 @@ export default function AdminPage() {
     const reader = new FileReader();
     
     reader.onload = async (evt) => {
+      const XLSX = await import('xlsx');
       const bstr = evt.target?.result;
       const wb = XLSX.read(bstr, { type: 'binary' });
       const rawData: any[] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });

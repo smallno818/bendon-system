@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { AdminButton } from './ui/AdminButton'; // 引入我們剛做的共用按鈕
 
 type Props = {
@@ -28,10 +29,12 @@ export function StoreCard({ name, phone, imageUrl, category, onEdit, onDelete }:
           {imageUrl ? (
             <>
               {/* 店家小圖 */}
-              <img 
-                src={imageUrl} 
-                alt={name} 
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
+              <Image
+                src={imageUrl}
+                alt={name}
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-110"
               />
               {/* 滑鼠移上去時顯示的「點擊放大」遮罩 */}
               <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 transition-all flex items-center justify-center">

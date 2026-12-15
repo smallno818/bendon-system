@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 type Props = {
   name: string;
@@ -17,10 +18,12 @@ export function StoreCard({ name, imageUrl, phone, recentCount, onSelect }: Prop
     >
       <div className="relative h-48 bg-gray-100 overflow-hidden">
         {imageUrl ? (
-          <img 
-            src={imageUrl} 
-            alt={name} 
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
+          <Image
+            src={imageUrl}
+            alt={name}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover group-hover:scale-110 transition-transform duration-500"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-300 text-5xl">
