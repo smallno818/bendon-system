@@ -2,6 +2,26 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Store, Product, Order, SummaryItem, Group } from '@/types';
 
+const CACHE_KEY_STORES = 'bendon_cache_stores_v1';
+const CACHE_KEY_GROUPS = 'bendon_cache_groups_v1';
+
+function readCache<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // 忽略無痕模式或空間不足錯誤
+  }
+}
+
 export function useGroupOrders() {
   // --- 資料狀態 ---
   const [todayGroups, setTodayGroups] = useState<Group[]>([]);
@@ -99,11 +119,9 @@ export function useGroupOrders() {
       // 這樣最新開的團就會在陣列的最前面 (也就是畫面的最左邊)，並且一進網頁就會優先顯示
       .order('created_at', { ascending: false });
     
-    if (data) {
-      setTodayGroups(data as any);
-    } else {
-      setTodayGroups([]);
-    }
+    const nextGroups = (data as any) || [];
+    setTodayGroups(nextGroups);
+    writeCache(CACHE_KEY_GROUPS, nextGroups);
     setLoading(false);
   }, []);
 
@@ -186,6 +204,7 @@ export function useGroupOrders() {
       });
       
       setStoreList(enrichedStores);
+      writeCache(CACHE_KEY_STORES, enrichedStores);
     }
   }, []);
 
@@ -207,6 +226,16 @@ export function useGroupOrders() {
 
   // --- ★★★ 核心：Real-time 跨裝置監聽 ★★★ ---
   useEffect(() => {
+    // 先從本地快取秒讀上次的店家列表與開團狀態，再於背景同步最新資料
+    const cachedStores = readCache<Store[]>(CACHE_KEY_STORES);
+    if (cachedStores) setStoreList(cachedStores);
+
+    const cachedGroups = readCache<Group[]>(CACHE_KEY_GROUPS);
+    if (cachedGroups !== null) {
+      setTodayGroups(cachedGroups);
+      setLoading(false);
+    }
+
     fetchStores();
     fetchTodayGroups();
     
