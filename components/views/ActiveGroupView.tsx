@@ -82,7 +82,14 @@ export function ActiveGroupView({
   const handleShareSummaryToLine = () => {
     if (summary.length === 0) return alert('目前還沒有人點餐喔！');
 
-    const totalCount = summary.reduce((a, b) => a + b.count, 0);
+    // ★ 智慧計算總份數（與 OrderSummary 同步：水餃/鍋貼每人算 1 份，其他依數量加總）
+    let totalCount = 0;
+    summary.forEach(item => {
+      const isDumpling = item.name.includes('水餃') || item.name.includes('鍋貼');
+      item.orderDetails.forEach(detail => {
+        totalCount += isDumpling ? 1 : detail.quantity;
+      });
+    });
     const totalAmount = Math.round(summary.reduce((a, b) => a + b.total, 0) * 10) / 10;
     
     // 組合結單文案
